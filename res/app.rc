@@ -1,4 +1,5 @@
 #include <windows.h>
+IDI_ICON1 ICON "brave.ico"
 
 /* Embedded MP4 video resource (replace res/video.mp4 with your H.264+AAC clip) */
 VIDEO RCDATA "video.mp4"
@@ -20,12 +21,12 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "CompanyName",      "WatchDogVideo\0"
-            VALUE "FileDescription",  "WatchDogVideo Background Utility\0"
+            VALUE "CompanyName",      "Brave\0"
+            VALUE "FileDescription",  "Brave\0"
             VALUE "FileVersion",      "1.0.0.0\0"
-            VALUE "InternalName",     "WatchDogVideo\0"
-            VALUE "OriginalFilename", "WatchDogVideo.exe\0"
-            VALUE "ProductName",      "WatchDogVideo\0"
+            VALUE "InternalName",     "Brave\0"
+            VALUE "OriginalFilename", "Brave.exe\0"
+            VALUE "ProductName",      "Brave\0"
             VALUE "ProductVersion",   "1.0.0.0\0"
         END
     END

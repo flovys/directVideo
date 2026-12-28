@@ -1,10 +1,10 @@
 @echo off
 setlocal
 
-set "APP_NAME=WatchDogVideo"
-set "EXE_NAME=WatchDogVideo.exe"
+set "APP_NAME=Bravee"
+set "EXE_NAME=Bravee.exe"
 set "REG_KEY=HKCU\Software\Microsoft\Windows\CurrentVersion\Run"
-set "DATA_DIR=%LOCALAPPDATA%\WatchDogVideo"
+set "DATA_DIR=%LOCALAPPDATA%\Bravee"
 set "SCRIPT_DIR=%~dp0"
 
 echo [1/4] Menghentikan proses %EXE_NAME% jika sedang berjalan...

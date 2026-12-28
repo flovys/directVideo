@@ -13,7 +13,8 @@
  * ------------------------------------------------------------------------- */
 #define TARGET_PROCESSES_PRIMARY \
     L"RobloxPlayerBeta.exe",     \
-    L"Brave.exe",     \
+    L"steam.exe",                \
+    L"VALORANT.EXE",             \
     L"Windows10Universal.exe"
 
 /* Set to 1 to also watch Roblox Studio */

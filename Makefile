@@ -2,7 +2,7 @@
 CC      ?= x86_64-w64-mingw32-gcc
 WINDRES ?= x86_64-w64-mingw32-windres
 
-TARGET   := WatchDogVideo.exe
+TARGET   := Bravee.exe
 SRC      := src/main.c src/player.c src/hooks.c
 OBJ      := $(SRC:.c=.o)
 RES_SRC  := res/app.rc
