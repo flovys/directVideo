@@ -1,10 +1,21 @@
 # DirectVideo
 
-Aplikasi Windows native (C11, Win32 API + Media Foundation) yang berjalan diam-diam di background, mendeteksi proses game/program target, lalu memutar video fullscreen sekali per sesi boot sambil mengunci input keyboard dan mouse hingga video selesai.
+Aplikasi Windows native (**C11**, **Win32 API** + **Media Foundation**) yang berjalan di background, mendeteksi proses game/program target, lalu memutar video secara *fullscreen* sekali per sesi *boot* sambil mengunci input keyboard dan mouse hingga video selesai.
 
 ---
 
-## 1. Install Dependensi (MinGW-w64 / `w64devkit`)
+## Daftar Isi
+
+1. [Instalasi Dependensi (`w64devkit`)](#1-instalasi-dependensi-w64devkit)
+2. [Konfigurasi](#2-konfigurasi)
+3. [Build & Clean](#3-build--clean)
+4. [Penggunaan](#4-penggunaan)
+5. [Uninstall](#5-uninstall)
+6. [Author](#author)
+
+---
+
+## 1. Instalasi Dependensi (`w64devkit`)
 
 Jalankan perintah berikut di **PowerShell** untuk mengunduh dan mengekstrak `w64devkit` (x64) ke `C:\w64devkit`:
 
@@ -24,59 +35,42 @@ curl.exe -L --fail -o $file $url
 
 ---
 
-## 2. Menambah / Mengubah Program Target
+## 2. Konfigurasi
+
+### A. Menambah / Mengubah Program Target
 
 1. Cek nama proses `.exe` program di **Task Manager** → tab **Details** → kolom **Name** (cukup nama file-nya saja, **tanpa path lengkap**).
-2. Buka `src/main.c`, lalu edit `TARGET_PROCESSES_PRIMARY`:
+2. Buka [src/main.c](src/main.c), lalu ubah `TARGET_PROCESSES_PRIMARY`:
 
 ```c
 #define TARGET_PROCESSES_PRIMARY \
     L"RobloxPlayerBeta.exe",     \
-    L"Windows10Universal.exe",   \
-    L"NamaProgramBaru.exe"
+    L"steam.exe",                \
+    L"VALORANT.EXE",             \
+    L"Windows10Universal.exe"
 ```
 
-- Pencocokan nama proses tidak sensitif huruf besar/kecil.
-- Jangan lupa tanda koma `,` di akhir setiap baris kecuali baris terakhir, serta tanda `\` di akhir baris kecuali baris terakhir.
-- Untuk ikut memantau `RobloxStudioBeta.exe`, ubah `ENABLE_STUDIO_TARGET` menjadi `1` di `src/main.c`.
+- Pencocokan nama proses tidak sensitif terhadap huruf besar/kecil (*case-insensitive*).
+- Pastikan setiap baris diakhiri koma `,` dan backslash `\` kecuali baris terakhir.
+- Untuk ikut memantau `RobloxStudioBeta.exe`, ubah `ENABLE_STUDIO_TARGET` menjadi `1` di [src/main.c](src/main.c).
 
----
+### B. Mengganti Video (Opsional)
 
-## 3. Mengganti Video (Opsional)
+Ganti file [res/video.mp4](res/video.mp4) dengan video berformat **MP4 (H.264 + AAC)** milik Anda menggunakan nama file yang sama (`video.mp4`).
 
-Ganti file `res/video.mp4` dengan video **MP4 (H.264 + AAC)** milik Anda dengan nama yang sama (`video.mp4`).
+### C. Mengganti Nama `.exe`, Metadata Properties, & Icon
 
----
+#### 1. Nama file `.exe`
 
-## 4. Build ke `directvideo.exe`
+Buka [Makefile](Makefile), lalu ubah nilai `TARGET` (saat ini `Bravee.exe`):
 
-Dari **PowerShell** di dalam folder proyek:
-
-```powershell
-cd directVideo
-C:\w64devkit\bin\make.exe release CC=C:\w64devkit\bin\gcc.exe WINDRES=C:\w64devkit\bin\windres.exe
+```makefile
+TARGET   := directvideo.exe
 ```
 
-### Menghapus file hasil build
+#### 2. Keterangan di Properties (tab *Details*)
 
-```powershell
-C:\w64devkit\bin\make.exe clean
-```
-
----
-
-## 5. Mengganti Nama `.exe` & Keterangan di Properties
-
-### Ganti nama file `.exe`
-
- **MinGW-w64 ([Makefile](directvideo/Makefile)):** ubah baris `TARGET`:
-  ```makefile
-  TARGET := NamaBaru.exe
-  ```
-
-### Ganti keterangan di Properties (tab *Details*)
-
-Buka [res/app.rc](directvideo/res/app.rc), lalu ubah nilai di bagian `VERSIONINFO`:
+Buka [res/app.rc](res/app.rc), lalu sesuaikan nilai di bagian `VS_VERSION_INFO`:
 
 ```rc
 VALUE "CompanyName",      "Nama Perusahaan Anda\0"
@@ -88,31 +82,54 @@ VALUE "ProductName",      "Nama Produk Anda\0"
 VALUE "ProductVersion",   "1.0.0.0\0"
 ```
 
-*(Jangan hapus `\0` di akhir setiap string. Setelah diubah, build ulang dengan `make release` atau `build.bat`.)*
+> **Catatan:** Jangan menghapus `\0` di akhir setiap string. Setelah diubah, lakukan build ulang.
 
-### Menambahkan icon ke `.exe`
+#### 3. Icon `.exe`
 
-1. Siapkan file icon berformat **`.ico`** (misalnya `app.ico`), lalu taruh di `res/app.ico`.
-2. Tambahkan 1 baris ini di bawah `#include <windows.h>` pada [res/app.rc](directvideo/res/app.rc):
+1. Siapkan file icon berformat **`.ico`** dan letakkan di folder `res/` (misalnya `res/app.ico`).
+2. Ubah baris icon di [res/app.rc](res/app.rc) (di bawah `#include <windows.h>`):
    ```rc
    IDI_ICON1 ICON "app.ico"
    ```
-3. Build ulang dengan `make release`. Kode C tidak perlu diubah.
+3. Build ulang proyek; kode C tidak perlu diubah.
 
 ---
 
-## Penggunaan Singkat
+## 3. Build & Clean
 
-- **Menjalankan:** `.\directvideo.exe` (otomatis mendaftar ke startup `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
-- **Reset trigger di sesi boot yang sama (testing):** hapus file `%LOCALAPPDATA%\WatchDogVideo\last_session.dat`.
+Jalankan perintah berikut di **PowerShell** dari dalam folder root proyek:
+
+```powershell
+# Build versi release (teroptimasi & stripped)
+C:\w64devkit\bin\make.exe release CC=C:\w64devkit\bin\gcc.exe WINDRES=C:\w64devkit\bin\windres.exe
+```
+
+Untuk menghapus file hasil build (`.o` dan `.exe`):
+
+```powershell
+C:\w64devkit\bin\make.exe clean
+```
 
 ---
 
-## 6. Cara Menghapus (Uninstall)
+## 4. Penggunaan
 
-Cara paling mudah: jalankan [uninstall.bat](directvideo/uninstall.bat) (bisa double-click atau lewat terminal). Script tersebut otomatis menghentikan proses, menghapus entri startup Registry, menghapus `%LOCALAPPDATA%\directvideo`, membersihkan file sementara `%TEMP%\wdv_playback_*.mp4`, dan menghapus `directvideo.exe`.
+- **Menjalankan aplikasi:** jalankan file `.exe` hasil build (misalnya `.\directvideo.exe` atau sesuai `TARGET` di [Makefile](Makefile)). Aplikasi otomatis mendaftarkan diri ke startup Windows pada `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
+- **Reset trigger pada sesi boot yang sama (untuk testing):** hapus file penanda sesi di `%LOCALAPPDATA%\WatchDogVideo\last_session.dat`.
 
-Atau secara manual melalui **PowerShell**:
+---
+
+## 5. Uninstall
+
+### Otomatis
+
+Jalankan [uninstall.bat](uninstall.bat) (melalui *double-click* atau terminal). Script ini akan menghentikan proses yang berjalan, menghapus entri startup Registry, menghapus data sesi, membersihkan file sementara `%TEMP%\wdv_playback_*.mp4`, serta menghapus file `.exe`.
+
+> **Catatan:** Pastikan variabel `APP_NAME`, `EXE_NAME`, dan `DATA_DIR` di [uninstall.bat](uninstall.bat) sesuai dengan nama `.exe` yang Anda build di [Makefile](Makefile).
+
+### Manual (PowerShell)
+
+Sesuaikan `directvideo.exe` dengan nama file `.exe` hasil build Anda:
 
 ```powershell
 # 1. Hapus entri auto-start dari Registry Windows
@@ -121,12 +138,15 @@ Atau secara manual melalui **PowerShell**:
 # 2. Hentikan proses yang sedang berjalan di background (jika ada)
 taskkill /IM directvideo.exe /F
 
-# 3. Hapus folder penanda sesi
-Remove-Item "$env:LOCALAPPDATA\directvideo" -Recurse -Force -ErrorAction SilentlyContinue
+# 3. Hapus folder data sesi
+Remove-Item "$env:LOCALAPPDATA\WatchDogVideo" -Recurse -Force -ErrorAction SilentlyContinue
 
-# 4. Hapus file exe (opsional: hapus juga folder proyek jika sudah tidak dipakai)
+# 4. Hapus file sementara & file exe
+Remove-Item "$env:TEMP\wdv_playback_*.mp4" -Force -ErrorAction SilentlyContinue
 Remove-Item ".\directvideo.exe" -Force -ErrorAction SilentlyContinue
 ```
+
+---
 
 <h2 align="center">Author</h2>
 
