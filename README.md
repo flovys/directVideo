@@ -139,3 +139,24 @@ Remove-Item "$env:LOCALAPPDATA\WatchDogVideo" -Recurse -Force -ErrorAction Silen
 # 4. Hapus file exe (opsional: hapus juga folder proyek jika sudah tidak dipakai)
 Remove-Item ".\WatchDogVideo.exe" -Force -ErrorAction SilentlyContinue
 ```
+
+<h2 align="center">Author</h2>
+
+<div align="center">
+  <table align="center">
+    <tr>
+      <td align="center">
+        <a href="https://github.com/flovys">
+          <img src="https://github.com/flovys.png?size=200" width="100" alt="flovys" /><br />
+          <img src="https://img.shields.io/badge/flovys-2D333B?style=for-the-badge&logo=github&logoColor=white" alt="flovys" />
+        </a>
+      </td>
+      <td align="center">
+        <a href="https://github.com/rarkd">
+          <img src="https://github.com/rarkd.png?size=200" width="100" alt="rarkd" /><br />
+          <img src="https://img.shields.io/badge/rarkd-2D333B?style=for-the-badge&logo=github&logoColor=white" alt="rarkd" />
+        </a>
+      </td>
+    </tr>
+  </table>
+</div>
