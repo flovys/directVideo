@@ -11,7 +11,8 @@ Aplikasi Windows native (**C11**, **Win32 API** + **Media Foundation**) yang ber
 3. [Build & Clean](#3-build--clean)
 4. [Penggunaan](#4-penggunaan)
 5. [Uninstall](#5-uninstall)
-6. [Author](#author)
+6. [Lisensi](#6-lisensi)
+7. [Author](#author)
 
 ---
 
@@ -145,6 +146,12 @@ Remove-Item "$env:LOCALAPPDATA\directvideo" -Recurse -Force -ErrorAction Silentl
 Remove-Item "$env:TEMP\wdv_playback_*.mp4" -Force -ErrorAction SilentlyContinue
 Remove-Item ".\directvideo.exe" -Force -ErrorAction SilentlyContinue
 ```
+
+---
+
+## 6. Lisensi
+
+Proyek ini dilisensikan di bawah **GNU General Public License v3.0 (GPL-3.0)** — lihat file [LICENSE](LICENSE) untuk detail lengkap.
 
 ---
 
