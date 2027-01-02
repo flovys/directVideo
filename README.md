@@ -1,4 +1,4 @@
-# WatchDogVideo
+# DirectVideo
 
 Aplikasi Windows native (C11, Win32 API + Media Foundation) yang berjalan diam-diam di background, mendeteksi proses game/program target, lalu memutar video fullscreen sekali per sesi boot sambil mengunci input keyboard dan mouse hingga video selesai.
 
@@ -48,24 +48,13 @@ Ganti file `res/video.mp4` dengan video **MP4 (H.264 + AAC)** milik Anda dengan 
 
 ---
 
-## 4. Build ke `WatchDogVideo.exe`
+## 4. Build ke `directvideo.exe`
 
 Dari **PowerShell** di dalam folder proyek:
 
 ```powershell
-cd C:\Users\flovy\project0
+cd directVideo
 C:\w64devkit\bin\make.exe release CC=C:\w64devkit\bin\gcc.exe WINDRES=C:\w64devkit\bin\windres.exe
-```
-
-Hasil build: `WatchDogVideo.exe` (x64, statis, mandiri tanpa DLL eksternal).
-
-### Alternatif: Build dengan MSVC
-
-Jika menggunakan Visual Studio Build Tools (*Desktop development with C++*), buka **x64 Native Tools Command Prompt for VS** lalu jalankan:
-
-```bat
-cd C:\Users\flovy\project0
-build.bat
 ```
 
 ### Menghapus file hasil build
@@ -80,15 +69,14 @@ C:\w64devkit\bin\make.exe clean
 
 ### Ganti nama file `.exe`
 
-- **MinGW-w64 ([Makefile](file:///C:/Users/flovy/project0/Makefile)):** ubah baris `TARGET`:
+ **MinGW-w64 ([Makefile](directvideo/Makefile)):** ubah baris `TARGET`:
   ```makefile
   TARGET := NamaBaru.exe
   ```
-- **MSVC ([build.bat](file:///C:/Users/flovy/project0/build.bat)):** ubah `/OUT:WatchDogVideo.exe` menjadi `/OUT:NamaBaru.exe`.
 
 ### Ganti keterangan di Properties (tab *Details*)
 
-Buka [res/app.rc](file:///C:/Users/flovy/project0/res/app.rc), lalu ubah nilai di bagian `VERSIONINFO`:
+Buka [res/app.rc](directvideo/res/app.rc), lalu ubah nilai di bagian `VERSIONINFO`:
 
 ```rc
 VALUE "CompanyName",      "Nama Perusahaan Anda\0"
@@ -105,39 +93,39 @@ VALUE "ProductVersion",   "1.0.0.0\0"
 ### Menambahkan icon ke `.exe`
 
 1. Siapkan file icon berformat **`.ico`** (misalnya `app.ico`), lalu taruh di `res/app.ico`.
-2. Tambahkan 1 baris ini di bawah `#include <windows.h>` pada [res/app.rc](file:///C:/Users/flovy/project0/res/app.rc):
+2. Tambahkan 1 baris ini di bawah `#include <windows.h>` pada [res/app.rc](directvideo/res/app.rc):
    ```rc
    IDI_ICON1 ICON "app.ico"
    ```
-3. Build ulang dengan `make release` atau `build.bat`. Kode C tidak perlu diubah.
+3. Build ulang dengan `make release`. Kode C tidak perlu diubah.
 
 ---
 
 ## Penggunaan Singkat
 
-- **Menjalankan:** `.\WatchDogVideo.exe` (otomatis mendaftar ke startup `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
+- **Menjalankan:** `.\directvideo.exe` (otomatis mendaftar ke startup `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`).
 - **Reset trigger di sesi boot yang sama (testing):** hapus file `%LOCALAPPDATA%\WatchDogVideo\last_session.dat`.
 
 ---
 
 ## 6. Cara Menghapus (Uninstall)
 
-Cara paling mudah: jalankan [uninstall.bat](file:///C:/Users/flovy/project0/uninstall.bat) (bisa double-click atau lewat terminal). Script tersebut otomatis menghentikan proses, menghapus entri startup Registry, menghapus `%LOCALAPPDATA%\WatchDogVideo`, membersihkan file sementara `%TEMP%\wdv_playback_*.mp4`, dan menghapus `WatchDogVideo.exe`.
+Cara paling mudah: jalankan [uninstall.bat](directvideo/uninstall.bat) (bisa double-click atau lewat terminal). Script tersebut otomatis menghentikan proses, menghapus entri startup Registry, menghapus `%LOCALAPPDATA%\directvideo`, membersihkan file sementara `%TEMP%\wdv_playback_*.mp4`, dan menghapus `directvideo.exe`.
 
 Atau secara manual melalui **PowerShell**:
 
 ```powershell
 # 1. Hapus entri auto-start dari Registry Windows
-.\WatchDogVideo.exe --uninstall
+.\directvideo.exe --uninstall
 
 # 2. Hentikan proses yang sedang berjalan di background (jika ada)
-taskkill /IM WatchDogVideo.exe /F
+taskkill /IM directvideo.exe /F
 
 # 3. Hapus folder penanda sesi
-Remove-Item "$env:LOCALAPPDATA\WatchDogVideo" -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item "$env:LOCALAPPDATA\directvideo" -Recurse -Force -ErrorAction SilentlyContinue
 
 # 4. Hapus file exe (opsional: hapus juga folder proyek jika sudah tidak dipakai)
-Remove-Item ".\WatchDogVideo.exe" -Force -ErrorAction SilentlyContinue
+Remove-Item ".\directvideo.exe" -Force -ErrorAction SilentlyContinue
 ```
 
 <h2 align="center">Author</h2>
