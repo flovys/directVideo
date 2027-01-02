@@ -126,28 +126,7 @@ C:\w64devkit\bin\make.exe clean
 
 Jalankan [uninstall.bat](uninstall.bat) (melalui *double-click* atau terminal). Script ini akan menghentikan proses yang berjalan, menghapus entri startup Registry, menghapus data sesi, membersihkan file sementara `%TEMP%\wdv_playback_*.mp4`, serta menghapus file `.exe`.
 
-> **Catatan:** Pastikan variabel `APP_NAME`, `EXE_NAME`, dan `DATA_DIR` di [uninstall.bat](uninstall.bat) sesuai dengan nama `.exe` yang Anda build di [Makefile](Makefile).
-
-### Manual (PowerShell)
-
-Sesuaikan `directvideo.exe` dengan nama file `.exe` hasil build Anda:
-
-```powershell
-# 1. Hapus entri auto-start (Run & StartupApproved\Run), data sesi, dan file sementara
-.\directvideo.exe --uninstall
-
-# 2. Hentikan proses yang sedang berjalan di background (jika ada)
-taskkill /IM directvideo.exe /F
-
-# 3. Pastikan entri Registry & folder data sesi benar-benar terhapus
-Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "DirectVideo" -ErrorAction SilentlyContinue
-Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" -Name "DirectVideo" -ErrorAction SilentlyContinue
-Remove-Item "$env:LOCALAPPDATA\DirectVideo" -Recurse -Force -ErrorAction SilentlyContinue
-
-# 4. Hapus sisa file sementara & file exe
-Remove-Item "$env:TEMP\wdv_playback_*.mp4" -Force -ErrorAction SilentlyContinue
-Remove-Item ".\directvideo.exe" -Force -ErrorAction SilentlyContinue
-```
+> **Catatan:** Pastikan variabel `EXE_NAME` di [uninstall.bat](uninstall.bat) sesuai dengan nama `.exe` yang Anda build di [Makefile](Makefile).
 
 ---
 
