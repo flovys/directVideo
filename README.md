@@ -63,7 +63,7 @@ Ganti file [res/video.mp4](res/video.mp4) dengan video berformat **MP4 (H.264 + 
 
 #### 1. Nama file `.exe`
 
-Buka [Makefile](Makefile), lalu ubah nilai `TARGET` (saat ini `Bravee.exe`):
+Buka [Makefile](Makefile), lalu ubah nilai `TARGET` (saat ini `directvideo.exe`):
 
 ```makefile
 TARGET   := directvideo.exe
@@ -115,8 +115,8 @@ C:\w64devkit\bin\make.exe clean
 
 ## 4. Penggunaan
 
-- **Menjalankan aplikasi:** jalankan file `.exe` hasil build (misalnya `.\directvideo.exe` atau sesuai `TARGET` di [Makefile](Makefile)). Aplikasi otomatis mendaftarkan diri ke startup Windows pada `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
-- **Reset trigger pada sesi boot yang sama (untuk testing):** hapus file penanda sesi di `%LOCALAPPDATA%\WatchDogVideo\last_session.dat`.
+- **Menjalankan aplikasi:** jalankan file `.exe` hasil build (`.\directvideo.exe` atau sesuai `TARGET` di [Makefile](Makefile)). Aplikasi otomatis mendaftarkan diri ke startup Windows pada `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` dengan nama value `DirectVideo`.
+- **Reset trigger pada sesi boot yang sama (untuk testing):** hapus file penanda sesi di `%LOCALAPPDATA%\DirectVideo\last_session.dat`.
 
 ---
 
@@ -133,16 +133,18 @@ Jalankan [uninstall.bat](uninstall.bat) (melalui *double-click* atau terminal). 
 Sesuaikan `directvideo.exe` dengan nama file `.exe` hasil build Anda:
 
 ```powershell
-# 1. Hapus entri auto-start dari Registry Windows
+# 1. Hapus entri auto-start (Run & StartupApproved\Run), data sesi, dan file sementara
 .\directvideo.exe --uninstall
 
 # 2. Hentikan proses yang sedang berjalan di background (jika ada)
 taskkill /IM directvideo.exe /F
 
-# 3. Hapus folder data sesi
-Remove-Item "$env:LOCALAPPDATA\directvideo" -Recurse -Force -ErrorAction SilentlyContinue
+# 3. Pastikan entri Registry & folder data sesi benar-benar terhapus
+Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "DirectVideo" -ErrorAction SilentlyContinue
+Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" -Name "DirectVideo" -ErrorAction SilentlyContinue
+Remove-Item "$env:LOCALAPPDATA\DirectVideo" -Recurse -Force -ErrorAction SilentlyContinue
 
-# 4. Hapus file sementara & file exe
+# 4. Hapus sisa file sementara & file exe
 Remove-Item "$env:TEMP\wdv_playback_*.mp4" -Force -ErrorAction SilentlyContinue
 Remove-Item ".\directvideo.exe" -Force -ErrorAction SilentlyContinue
 ```

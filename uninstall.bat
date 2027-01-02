@@ -1,10 +1,11 @@
 @echo off
 setlocal
 
-set "APP_NAME=Bravee"
-set "EXE_NAME=Bravee.exe"
+set "APP_NAME=DirectVideo"
+set "EXE_NAME=directvideo.exe"
 set "REG_KEY=HKCU\Software\Microsoft\Windows\CurrentVersion\Run"
-set "DATA_DIR=%LOCALAPPDATA%\Bravee"
+set "STARTUP_APPROVED_KEY=HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+set "DATA_DIR=%LOCALAPPDATA%\DirectVideo"
 set "SCRIPT_DIR=%~dp0"
 
 echo [1/4] Menghentikan proses %EXE_NAME% jika sedang berjalan...
@@ -15,6 +16,7 @@ if exist "%SCRIPT_DIR%%EXE_NAME%" (
     "%SCRIPT_DIR%%EXE_NAME%" --uninstall >nul 2>nul
 )
 reg delete "%REG_KEY%" /v "%APP_NAME%" /f >nul 2>nul
+reg delete "%STARTUP_APPROVED_KEY%" /v "%APP_NAME%" /f >nul 2>nul
 
 echo [3/4] Menghapus data sesi dan file sementara...
 if exist "%DATA_DIR%" (

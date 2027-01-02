@@ -1,5 +1,6 @@
 #include <windows.h>
 #include <objbase.h>
+#include <shellapi.h>
 #include <tlhelp32.h>
 #include <shlwapi.h>
 #include <stdio.h>
@@ -25,11 +26,14 @@
 #define TARGET_PROCESSES_OPTIONAL \
     L"RobloxStudioBeta.exe"
 
-#define APP_MUTEX_NAME      L"Global\\WDV_Singleton"
-#define MSG_WINDOW_CLASS    L"WDV_MessageHostClass"
-#define RUN_REG_SUBKEY      L"Software\\Microsoft\\Windows\\CurrentVersion\\Run"
-#define RUN_REG_VALUE_NAME  L"WatchDogVideo"
-#define VIDEO_RESOURCE_NAME L"VIDEO"
+#define APP_NAME                 L"DirectVideo"
+#define APP_MUTEX_NAME           L"Global\\" APP_NAME L"_Singleton"
+#define MSG_WINDOW_CLASS         APP_NAME L"_MessageHostClass"
+#define RUN_REG_SUBKEY           L"Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+#define STARTUP_APPROVED_SUBKEY  L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run"
+#define RUN_REG_VALUE_NAME       APP_NAME
+#define VIDEO_RESOURCE_NAME      L"VIDEO"
+#define TEMP_PLAYBACK_PREFIX     L"wdv_playback_"
 
 #define WATCH_INTERVAL_MS   1500
 #define ARM_DELAY_MS        3000
@@ -69,24 +73,109 @@ static const WCHAR *const g_optionalTargets[] = {
 /* -------------------------------------------------------------------------
  * Command-line & Startup Registry Management
  * ------------------------------------------------------------------------- */
-static BOOL HasUninstallFlag(const WCHAR *cmdLine)
+static BOOL GetSessionMarkerPath(WCHAR *dirOut, DWORD dirCap, WCHAR *fileOut, DWORD fileCap);
+
+static BOOL HasUninstallFlag(void)
 {
-    if (cmdLine == NULL) {
+    const WCHAR *fullCmdLine = GetCommandLineW();
+    int argc = 0;
+    LPWSTR *argv;
+    int i;
+    BOOL found = FALSE;
+
+    if (fullCmdLine == NULL) {
         return FALSE;
     }
-    return (StrStrIW(cmdLine, L"--uninstall") != NULL);
+
+    argv = CommandLineToArgvW(fullCmdLine, &argc);
+    if (argv == NULL) {
+        return FALSE;
+    }
+
+    /* Skip argv[0] (executable path) and match exact "--uninstall" arguments. */
+    for (i = 1; i < argc; i++) {
+        if (_wcsicmp(argv[i], L"--uninstall") == 0) {
+            found = TRUE;
+            break;
+        }
+    }
+
+    LocalFree(argv);
+    return found;
 }
 
-static BOOL UninstallFromStartup(void)
+static BOOL DeleteRegValueIfPresent(HKEY rootKey, const WCHAR *subKey, const WCHAR *valueName)
 {
     HKEY hKey = NULL;
-    LONG res = RegOpenKeyExW(HKEY_CURRENT_USER, RUN_REG_SUBKEY, 0, KEY_SET_VALUE, &hKey);
+    LONG res = RegOpenKeyExW(rootKey, subKey, 0, KEY_SET_VALUE, &hKey);
+    if (res == ERROR_FILE_NOT_FOUND) {
+        return TRUE;
+    }
     if (res != ERROR_SUCCESS) {
         return FALSE;
     }
-    res = RegDeleteValueW(hKey, RUN_REG_VALUE_NAME);
+    res = RegDeleteValueW(hKey, valueName);
     RegCloseKey(hKey);
     return (res == ERROR_SUCCESS || res == ERROR_FILE_NOT_FOUND);
+}
+
+static void CleanupSessionMarkerDir(void)
+{
+    WCHAR dirPath[MAX_PATH];
+    WCHAR filePath[MAX_PATH];
+
+    if (!GetSessionMarkerPath(dirPath, MAX_PATH, filePath, MAX_PATH)) {
+        return;
+    }
+
+    DeleteFileW(filePath);
+    RemoveDirectoryW(dirPath);
+}
+
+static void CleanupAllTempPlaybackFiles(void)
+{
+    WCHAR tempDir[MAX_PATH];
+    WCHAR pattern[MAX_PATH];
+    WCHAR filePath[MAX_PATH];
+    WIN32_FIND_DATAW fd;
+    HANDLE hFind;
+    DWORD len;
+    int n;
+
+    len = GetTempPathW(MAX_PATH, tempDir);
+    if (len == 0 || len >= MAX_PATH) {
+        return;
+    }
+
+    n = _snwprintf(pattern, MAX_PATH, L"%s" TEMP_PLAYBACK_PREFIX L"*.mp4", tempDir);
+    if (n < 0 || (DWORD)n >= MAX_PATH) {
+        return;
+    }
+
+    hFind = FindFirstFileW(pattern, &fd);
+    if (hFind == INVALID_HANDLE_VALUE) {
+        return;
+    }
+
+    do {
+        if ((fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0) {
+            continue;
+        }
+        n = _snwprintf(filePath, MAX_PATH, L"%s%s", tempDir, fd.cFileName);
+        if (n >= 0 && (DWORD)n < MAX_PATH) {
+            DeleteFileW(filePath);
+        }
+    } while (FindNextFileW(hFind, &fd));
+
+    FindClose(hFind);
+}
+
+static void PerformUninstall(void)
+{
+    DeleteRegValueIfPresent(HKEY_CURRENT_USER, RUN_REG_SUBKEY, RUN_REG_VALUE_NAME);
+    DeleteRegValueIfPresent(HKEY_CURRENT_USER, STARTUP_APPROVED_SUBKEY, RUN_REG_VALUE_NAME);
+    CleanupSessionMarkerDir();
+    CleanupAllTempPlaybackFiles();
 }
 
 static void EnsureInstalledInStartup(void)
@@ -161,6 +250,8 @@ static BOOL GetSessionMarkerPath(WCHAR *dirOut, DWORD dirCap, WCHAR *fileOut, DW
 {
     WCHAR baseDir[MAX_PATH];
     DWORD len = GetEnvironmentVariableW(L"LOCALAPPDATA", baseDir, MAX_PATH);
+    int n;
+
     if (len == 0 || len >= MAX_PATH) {
         len = GetTempPathW(MAX_PATH, baseDir);
         if (len == 0 || len >= MAX_PATH) {
@@ -169,15 +260,15 @@ static BOOL GetSessionMarkerPath(WCHAR *dirOut, DWORD dirCap, WCHAR *fileOut, DW
         PathRemoveBackslashW(baseDir);
     }
 
-    if (_snwprintf(dirOut, dirCap, L"%s\\WatchDogVideo", baseDir) < 0) {
+    n = _snwprintf(dirOut, dirCap, L"%s\\" APP_NAME, baseDir);
+    if (n < 0 || (DWORD)n >= dirCap) {
         return FALSE;
     }
-    dirOut[dirCap - 1] = L'\0';
 
-    if (_snwprintf(fileOut, fileCap, L"%s\\last_session.dat", dirOut) < 0) {
+    n = _snwprintf(fileOut, fileCap, L"%s\\last_session.dat", dirOut);
+    if (n < 0 || (DWORD)n >= fileCap) {
         return FALSE;
     }
-    fileOut[fileCap - 1] = L'\0';
     return TRUE;
 }
 
@@ -295,7 +386,7 @@ static BOOL ExtractEmbeddedVideo(HINSTANCE hInst, WCHAR *outPath, DWORD outCap)
         return FALSE;
     }
 
-    if (_snwprintf(outPath, outCap, L"%swdv_playback_%lu.mp4",
+    if (_snwprintf(outPath, outCap, L"%s" TEMP_PLAYBACK_PREFIX L"%lu.mp4",
                    tempDir, (unsigned long)GetCurrentProcessId()) < 0)
     {
         return FALSE;
@@ -390,11 +481,8 @@ static BOOL IsTargetProcessRunning(void)
  * ------------------------------------------------------------------------- */
 static void BeginPlayback(HWND hwnd)
 {
-    /* Write session marker BEFORE playback so a crash cannot cause a repeat trigger. */
-    WriteSessionMarker(GetCurrentBootTime());
-
     if (!ExtractEmbeddedVideo(g_hInst, g_tempVideoPath, MAX_PATH)) {
-        /* Nothing playable extracted: mark DONE so we do not loop-trigger this boot. */
+        /* Extraction failed: do not write session marker and do not lock input. */
         g_state = STATE_DONE;
         SetTimer(hwnd, IDT_WATCHER, WATCH_INTERVAL_MS, NULL);
         return;
@@ -402,15 +490,19 @@ static void BeginPlayback(HWND hwnd)
 
     g_state = STATE_PLAYING;
 
-    /* Install hooks right before showing the video window. */
-    Hooks_Install(g_hInst);
-
     if (!Player_Start(hwnd, g_tempVideoPath, g_hInst)) {
         Player_Stop();
         Hooks_Remove();
         CleanupTempVideo();
         g_state = STATE_DONE;
         SetTimer(hwnd, IDT_WATCHER, WATCH_INTERVAL_MS, NULL);
+        return;
+    }
+
+    /* Mark boot session and lock input only after the player window is created. */
+    WriteSessionMarker(GetCurrentBootTime());
+    if (!Hooks_Install(g_hInst)) {
+        Hooks_Remove();
     }
 }
 
@@ -428,6 +520,17 @@ static void EndPlayback(HWND hwnd)
 /* -------------------------------------------------------------------------
  * Message-Only Host Window Procedure
  * ------------------------------------------------------------------------- */
+static void CleanupAndQuitHost(HWND hwnd)
+{
+    KillTimer(hwnd, IDT_WATCHER);
+    KillTimer(hwnd, IDT_ARM_DELAY);
+    Player_Stop();
+    Hooks_Remove();
+    CleanupTempVideo();
+    g_state = STATE_DONE;
+    PostQuitMessage(0);
+}
+
 static LRESULT CALLBACK HostWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     switch (msg) {
@@ -456,15 +559,13 @@ static LRESULT CALLBACK HostWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             return 0;
 
         case WM_ENDSESSION:
-        case WM_DESTROY:
-            KillTimer(hwnd, IDT_WATCHER);
-            KillTimer(hwnd, IDT_ARM_DELAY);
-            if (g_state == STATE_PLAYING) {
-                Player_Stop();
-                Hooks_Remove();
-                CleanupTempVideo();
+            if (wParam) {
+                CleanupAndQuitHost(hwnd);
             }
-            PostQuitMessage(0);
+            return 0;
+
+        case WM_DESTROY:
+            CleanupAndQuitHost(hwnd);
             return 0;
 
         default:
@@ -488,13 +589,14 @@ int APIENTRY wWinMain(
     HRESULT hrCom;
 
     (void)hPrevInstance;
+    (void)lpCmdLine;
     (void)nCmdShow;
 
     g_hInst = hInstance;
 
     /* Handle --uninstall before mutex/startup install */
-    if (HasUninstallFlag(lpCmdLine)) {
-        UninstallFromStartup();
+    if (HasUninstallFlag()) {
+        PerformUninstall();
         return 0;
     }
 

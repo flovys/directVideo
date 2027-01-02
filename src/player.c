@@ -8,7 +8,7 @@
 #include <mfreadwrite.h>
 #include <shlwapi.h>
 
-#define VIDEO_WINDOW_CLASS L"WDV_VideoWindowClass"
+#define VIDEO_WINDOW_CLASS L"DirectVideo_VideoWindowClass"
 
 #define WM_APP_MF_EVENT     (WM_APP + 2)
 
@@ -179,6 +179,9 @@ static BOOL InitMediaEngine(HWND hwnd, const WCHAR *videoPath)
     HRESULT hr;
     IMFMediaEngineClassFactory *factory = NULL;
     IMFAttributes *attrs = NULL;
+    WCHAR urlBuf[2084];
+    DWORD urlLen = (DWORD)(sizeof(urlBuf) / sizeof(urlBuf[0]));
+    const WCHAR *sourceUrl = videoPath;
     BSTR bstrUrl = NULL;
 
     hr = MFStartup(MF_VERSION, MFSTARTUP_FULL);
@@ -229,7 +232,13 @@ static BOOL InitMediaEngine(HWND hwnd, const WCHAR *videoPath)
     g_engine->lpVtbl->SetMuted(g_engine, FALSE);
     g_engine->lpVtbl->SetLoop(g_engine, FALSE);
 
-    bstrUrl = SysAllocString(videoPath);
+    /* Convert local filesystem path to file:/// URI for broader MF driver compatibility. */
+    hr = UrlCreateFromPathW(videoPath, urlBuf, &urlLen, 0);
+    if (SUCCEEDED(hr)) {
+        sourceUrl = urlBuf;
+    }
+
+    bstrUrl = SysAllocString(sourceUrl);
     if (bstrUrl == NULL) {
         return FALSE;
     }
