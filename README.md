@@ -139,7 +139,7 @@ Sesuaikan `directvideo.exe` dengan nama file `.exe` hasil build Anda:
 taskkill /IM directvideo.exe /F
 
 # 3. Hapus folder data sesi
-Remove-Item "$env:LOCALAPPDATA\WatchDogVideo" -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item "$env:LOCALAPPDATA\directvideo" -Recurse -Force -ErrorAction SilentlyContinue
 
 # 4. Hapus file sementara & file exe
 Remove-Item "$env:TEMP\wdv_playback_*.mp4" -Force -ErrorAction SilentlyContinue
